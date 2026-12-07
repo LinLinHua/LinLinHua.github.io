@@ -3,8 +3,8 @@ layout: post
 title: "LLM Inference Engine: FlashAttention-2, Paged KV Cache, and Tensor Core MMA"
 date: 2026-04-28
 category: "CUDA · LLM Inference · GPU Systems"
-summary: "Building an LLM inference engine from scratch: a FlashAttention-2 prefill kernel with Tensor Core MMA and dynamic shared memory (numerically verified against PyTorch SDPA, max_diff < 0.002), and a vLLM-compatible paged KV cache with block_table indexing across all 16 transformer layers — integrated with a HuggingFace-patched ModelRunner achieving 51.84 tok/s on Llama-3.2-1B on A100."
-description: "FlashAttention-2 CUDA kernel with wmma Tensor Core API, online softmax, GQA support, and dynamic shared memory. Paged KV cache with block_table indexing. HuggingFace LlamaAttention forward pass patch. All running on Llama-3.2-1B / Llama-3.1-8B on A100."
+summary: "Building an LLM inference engine from scratch: a FlashAttention-2 prefill kernel with Tensor Core MMA and dynamic shared memory (numerically verified against PyTorch SDPA, max_diff < 0.002), a Triton FlashDecoding kernel for decode, and a vLLM-compatible paged KV cache with block_table indexing across all 16 transformer layers — integrated with a HuggingFace-patched ModelRunner achieving 51.84 tok/s on Llama-3.2-1B on A100."
+description: "FlashAttention-2 CUDA kernel with wmma Tensor Core API, online softmax, GQA support, and dynamic shared memory. Triton FlashDecoding kernel for decode. Paged KV cache with block_table indexing. HuggingFace LlamaAttention forward pass patch. All running on Llama-3.2-1B / Llama-3.1-8B on A100."
 tags: [CUDA C++, Triton, FlashAttention, KV Cache, LLM Inference, Tensor Core, A100 GPU, HuggingFace, vLLM]
 links:
   - label: GitHub
@@ -342,11 +342,23 @@ The 1.03× improvement from the patched forward reflects reduced Python overhead
 
 ---
 
+## Part 4: Triton FlashDecoding Kernel for Decode
+
+Autoregressive decode generates one token at a time, so the query is a single vector. With one Q tile per head, the prefill kernel would launch only `Hq × B` thread blocks and leave most SMs idle while the KV sequence keeps growing.
+
+FlashDecoding [8] fixes this by splitting the KV sequence instead. I wrote it in Triton:
+
+- **Grid `(num_kv_splits, Hq, B)`** instead of `(1, Hq, B)`: each program handles one chunk of the KV sequence (8 splits, 64 KV tokens per chunk, head_dim tile 128), giving `num_kv_splits` times more parallelism.
+- **Partial online softmax.** Each split keeps its own running `(O, m, l)` and writes the partial output, max and sum.
+- **Reduce.** A final pass combines the partial results with the same online-softmax rescaling used in the prefill kernel, so the result matches standard attention.
+
+The patched `LlamaAttention.forward` dispatches by phase: decode steps (`seq_len == 1`) go to the Triton FlashDecoding kernel, prefill goes to the CUDA FlashAttention-2 kernel, and anything else falls back to PyTorch SDPA.
+
+---
+
 ## What's Next
 
 **P×V Tensor Core GEMM.** The scalar softmax-output × V loop is the primary performance gap. The fix is to store the softmax probabilities as a wmma fragment after the online softmax update, then call `wmma::mma_sync` for the P×V product. This requires restructuring the softmax normalization to operate on fragment elements rather than shared memory scalars.
-
-**Triton FlashDecoding kernel.** Autoregressive decode generates one token at a time — the query is a single vector, making the prefill kernel's tiling unnecessary. FlashDecoding [7] splits the KV sequence across multiple thread blocks and uses a parallel reduction to combine partial outputs, recovering SM occupancy for the single-token decode case.
 
 **Speculative decoding.** A draft model (Llama-3.2-1B) generates candidate token sequences for verification by the target model (Llama-3.1-8B). Accepted tokens provide superlinear throughput gains when the acceptance rate is high on repetitive or predictable text.
 
@@ -368,7 +380,7 @@ The 1.03× improvement from the patched forward reflects reduced Python overhead
 
 [7] PyTorch, *torch.utils.cpp_extension* documentation. https://pytorch.org/docs/stable/cpp_extension.html
 
-[8] T. Dao et al., "FlashDecoding++," 2023. https://arxiv.org/abs/2311.01282
+[8] K. Hong et al., "FlashDecoding++: Faster Large Language Model Inference on GPUs," 2023. https://arxiv.org/abs/2311.01282
 
 [9] NVIDIA Corporation, *CUDA C++ Programming Guide*, version 12.x, 2024. https://docs.nvidia.com/cuda/cuda-c-programming-guide/
 

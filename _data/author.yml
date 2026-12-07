@@ -1,5 +1,5 @@
 name: Lin-Lin Hua
-tagline: GPU Systems · Semiconductor · ML Research
+tagline: AI Infrastructure · GPU Kernels · LLM Inference
 email: linlinhu@usc.edu
 github: LinLinHua
 linkedin: lin-lin-h-70b118174
@@ -8,15 +8,16 @@ phone: "+1 (213) 264-5314"
 resume_pdf: /assets/pdf/LinLin_Hua_Resume.pdf
 
 bio:
-  - "Electrical engineer with research and industry experience spanning GPU kernel optimization, semiconductor process engineering, and applied machine learning. Currently pursuing M.S. ECE at USC Viterbi (ML & Data Science track) as a merit-based scholarship recipient."
-  - "Two years at Lam Research as a process engineer on CMOS/DRAM device development. Co-authored ML research at Imperial College London. Cleanroom fabrication at NCTU. Now focused on GPU systems — CUDA kernel engineering, TensorRT inference optimization, and LLM infrastructure."
+  - "GPU performance engineer focused on AI infrastructure: GPU kernels, LLM inference and vector search. M.S. ECE at USC Viterbi (ML & Data Science track, merit-based scholarship), graduating December 2026."
+  - "In summer 2026 I interned at Modular as an AI Performance Engineer, building AI agents that bring up new models for inference in Mojo and writing and optimizing their GPU kernels. My own projects cover a CUDA GEMM kernel, an LLM inference engine with FlashAttention-2 and a paged KV cache, and GPU vector search with fused top-k kernels."
+  - "Before that: two years at Lam Research as a process engineer on CMOS/DRAM device development, co-authored ML research at Imperial College London, and cleanroom fabrication at NCTU."
 
 education:
   - degree: M.S. Electrical & Computer Engineering
     school: University of Southern California
     location: Los Angeles, CA
     period: Jan 2025 – Dec 2026
-    note: "Merit-Based Scholarship Recipient · ML & Data Science Track"
+    note: "Merit-Based Scholarship Recipient · ML & Data Science Track · Coursework: Deep Learning Systems, Statistical Machine Learning, Parallel and Distributed Computation"
   - degree: M.S. Nanomaterials
     school: Imperial College London
     location: London, UK
@@ -28,12 +29,21 @@ education:
     period: Sep 2017 – Jul 2020
 
 experience:
+  - role: AI Performance Engineer Intern
+    company: Modular
+    location: Los Altos, CA
+    period: May 2026 – Aug 2026
+    bullets:
+      - "Built AI agents that take over new-model inference bring-up in Mojo from kernel engineers, writing and optimizing GPU kernels for Nemotron 3 Nano 4B, Nemotron 3.5 Bolt E4B, Inkling and Kimi K3, outperforming vLLM on latency and throughput."
+      - "Designed the agents with Mojo-specific knowledge and persistent cross-model, cross-kernel memory, so optimizations learned on one model carry over to the next."
+      - "Performed the complete kernel-engineer bring-up workflow hands-on for these models, from first inference in Mojo through kernel-level optimization."
   - role: Process Engineer
     company: Lam Research
     location: Tainan, Taiwan
     period: May 2022 – May 2024
     bullets:
       - "Applied multivariate SPC and DOE across 20+ CMOS process parameters to optimize yield stability and reduce prototype costs across DRAM and CMOS device development."
+      - "Collaborated cross-functionally with R&D and equipment teams to stabilize etch/deposition processes, specializing in TSV for DRAM."
       - "Led VisEra Meta Lens demonstration and experiments for the Kiyo conductor etch tool, driving a new customer sale."
       - "Built deep understanding of semiconductor device physics and chip manufacturing pipelines directly applicable to GPU/ASIC hardware-software co-design."
   - role: Research Assistant — INHALE Team
